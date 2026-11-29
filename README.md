@@ -4,7 +4,7 @@ A collection of PowerShell scripts and Azure Function Apps for Microsoft Intune 
 
 ## Overview
 
-Scripts and tools for common Intune administration tasks: Windows Autopilot migrations, device group management, application packaging & dependency automation, compliance reporting, stale device cleanup, and deep device diagnostics.
+Scripts and tools for common Intune administration tasks: Windows Autopilot migrations, regional settings and language packs during Autopilot, device group management, application packaging & dependency automation, compliance reporting, stale device cleanup, deep device diagnostics, MMP-C enrollment health and triage, and CIS-based Chrome policy building.
 
 **Features:**
 - PowerShell 7 (compatible with 5.1 where possible)
@@ -65,7 +65,8 @@ intune-management-toolkit/
 │   │   ├── pt-PT/
 │   │   ├── tr-TR/
 │   │   ├── sq-AL/
-│   │   └── hr-HR/
+│   │   ├── hr-HR/
+│   │   └── README.md                                 # Supported languages & deployment
 │   ├── proactive-remediations/
 │   │   ├── local-admin/
 │   │   │   ├── Detect-UserLocalAdmin.ps1             # Detection: check if user is local admin
@@ -74,6 +75,7 @@ intune-management-toolkit/
 │   │       ├── Detect-LocationServices.ps1           # Detection: check if Location Services is disabled
 │   │       └── Remediate-LocationServices.ps1        # Remediation: enable Location Services
 │   ├── Add-AutopilotCorporateIdentifiers.ps1         # Autopilot migration tool
+│   ├── Add-AutopilotCorporateIdentifiers.md          # Migration tool guide
 │   ├── Add-MgDevicesWithAppToGroup.ps1               # App‑based dynamic device grouping
 │   ├── Check-Intune-Enrollment.ps1                   # Enrollment verification
 │   └── Update-Group.ps1                              # Entra ID group membership management
@@ -87,6 +89,8 @@ intune-management-toolkit/
 │   └── cis-chrome-catalog/                           # CIS Chrome Benchmark → Settings Catalog policy builder
 │       ├── Invoke-CisChromeCatalog.ps1               # Dry run / -Create / -CompareTo
 │       ├── CisChromeCatalog.psm1                     # PReg + xlsx parsing, definition mapping, diff
+│       ├── supplemental.example.psd1                 # Example values the Build Kit doesn't set
+│       ├── README.md                                 # Usage, coverage statuses & supplemental values
 │       └── tests/                                    # Pester suite + fixtures
 │
 ├── automation/
@@ -193,6 +197,8 @@ Intune Win32 app that fixes date, time and number formats and the time zone when
 
 **Install behavior:** User. **Logging:** `%LOCALAPPDATA%\IntuneTools\RegionalSettings.log`
 
+**v1 or v2?** Use v1 when you know each device's market when you assign the app: it runs as SYSTEM with the market in the install command, and can also install the language pack. Use v2 when one app should serve every market and the user's OOBE choices decide the settings, including on pre-provisioned devices.
+
 ### [Language Packs](./scripts/language-packs/)
 Per-language Win32 apps for installing language packs during Autopilot. Each language folder contains an install and detection script. Supported languages: nb-NO, sv-SE, da-DK, fi-FI, de-DE, nl-NL, fr-FR, it-IT, es-ES, pt-PT, tr-TR, sq-AL, hr-HR.
 
@@ -283,14 +289,24 @@ Diagnoses the **MMP-C / linked (dual) enrollment** channel that delivers Endpoin
 
 **Output:** color-coded `[PASS]`/`[WARN]`/`[FAIL]`/`[INFO]` lines, a summary tally with the list of issues to fix, and (with `-PassThru`) a structured object you can capture (`$r = .\Invoke-MmpcDiagnostics.ps1 -PassThru`).
 
-**Flags:** `-DiscoverEndpoints` (live discovery probe), `-Json` / `-JsonPath` (timestamped JSON report), `-PassThru` (return the result object), `-CollectCab` (MdmDiagnosticsTool cab), `-TriggerReEnrollment` (re-fires `deviceenroller /c /EnrollMmpc`; needs SYSTEM, prompts first), `-EventLookbackHours`.
+**Flags:** `-AsRemediation` (Proactive Remediation detection mode: one `STATUS|REASON|detail` line, exit 1 when unhealthy), `-DiscoverEndpoints` (live discovery probe), `-Json` / `-JsonPath` (timestamped JSON report), `-PassThru` (return the result object), `-CollectCab` (MdmDiagnosticsTool cab), `-TriggerReEnrollment` (re-fires `deviceenroller /c /EnrollMmpc`; needs SYSTEM, prompts first), `-EventLookbackHours`.
 
 See the [troubleshooting README](./scripts/troubleshooting/README.md) for the full check list, output interpretation, deployment-as-remediation notes, and future enhancements.
+
+### [MMP-C Triage Orchestrator](./automation/mmpc-triage/)
+Azure Automation runbook, part 2 of the [MMP-C triage pipeline](./docs/mmpc-triage-design.md). It reads the results of the MMP-C health Proactive Remediation (`Invoke-MmpcDiagnostics.ps1 -AsRemediation`) and keeps one Entra triage group per failure reason, so unhealthy devices land in a group someone can act on, and devices that recover leave it automatically.
+
+**Key Features:** report-only by default (`-Apply` to write), system-assigned managed identity with no module imports, batched Graph lookups with back-off on throttling, and it only touches device members of its own triage groups.
 
 ### [CIS Chrome Catalog](./tools/cis-chrome-catalog/)
 Builds an Intune Settings Catalog policy for the **CIS Google Chrome Benchmark** (L1 by default) from the CIS Build Kit GPO backup (`registry.pol`) and the CIS workbook. It maps each Chrome registry value to exactly one `chromeintune*` setting definition from Graph beta, and builds the instance from the definition's structure (boolean, enum, integer, string, list).
 
 Output is `policy.json` plus `coverage.md`, which gives every L1 recommendation a status: Mapped / NoDefinition / Ambiguous / UnsupportedShape / Conflict / NotInGpo / OutOfScope. The default is a dry run. `-Create` POSTs the policy unassigned, and `-CompareTo <policyId>` reports Missing / WrongValue / Extra. Includes an offline Pester suite with fixtures.
+
+### [App Dependency Manager](./function-apps/app-dependency-manager/)
+Timer-triggered Azure Function that finds the managed devices where a given app is detected and adds each device's user to an Entra ID group, so other apps or policies can be targeted at the users of that app.
+
+**Key Features:** managed identity Graph authentication, configured through the `TargetAppName` and `TargetGroupName` app settings, skips users who are already members.
 
 ## IntuneToolkit Module
 Shared helpers under `modules/IntuneToolkit` provide:
