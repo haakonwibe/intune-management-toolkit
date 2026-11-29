@@ -45,6 +45,11 @@ intune-management-toolkit/
 │   │   ├── Uninstall-RegionalSettings.ps1            # Rollback to previous regional settings
 │   │   ├── Detect-RegionalSettings.ps1               # Detection rule for Intune
 │   │   └── README.md                                 # Deployment guide & parameters
+│   ├── regional-settings-v2/
+│   │   ├── Install-RegionalSettings.ps1              # Fix formats & time zone after OOBE (user context)
+│   │   ├── Uninstall-RegionalSettings.ps1            # Undo the install's changes
+│   │   ├── Detect-RegionalSettings.ps1               # Detection rule for Intune
+│   │   └── README.md                                 # How it works, country table & deployment
 │   ├── language-packs/
 │   │   ├── nb-NO/                                    # Per-language Win32 apps (13 languages)
 │   │   │   ├── Install-LanguagePack.ps1              # Install language pack
@@ -177,6 +182,16 @@ Intune Win32 app that configures Windows region, locale, and timezone during Aut
 | Return codes | Add `3010` = Soft reboot (success + reboot required) |
 
 **Logging:** `C:\ProgramData\IntuneTools\RegionalSettings.log`
+
+### [Regional Settings v2 (user context, no parameters)](./scripts/regional-settings-v2/)
+Intune Win32 app that fixes date, time and number formats and the time zone when the user's OOBE choices leave them wrong, for example English (US) formats on a device set up in Norway. It runs as the user in the ESP account setup phase, so it works with pre-provisioned devices, where the user's choices only exist after the reseal. A built-in country table, based on Microsoft's per-market Windows defaults, maps the region and keyboard to a culture and time zone, so one app with no parameters serves every market in it. The display language is never changed.
+
+**Files:**
+- `Install-RegionalSettings.ps1` – Diagnoses and fixes in one step (`-SkipLanguageList`, `-SkipTimeZone`)
+- `Uninstall-RegionalSettings.ps1` – Undoes the changes the install made, keeping anything the user has changed since
+- `Detect-RegionalSettings.ps1` – Detection rule for Intune (marker with a rules version)
+
+**Install behavior:** User. **Logging:** `%LOCALAPPDATA%\IntuneTools\RegionalSettings.log`
 
 ### [Language Packs](./scripts/language-packs/)
 Per-language Win32 apps for installing language packs during Autopilot. Each language folder contains an install and detection script. Supported languages: nb-NO, sv-SE, da-DK, fi-FI, de-DE, nl-NL, fr-FR, it-IT, es-ES, pt-PT, tr-TR, sq-AL, hr-HR.
