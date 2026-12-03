@@ -56,6 +56,8 @@
     License : MIT
     Context : Deploy via Intune Win32 app with install behavior "User", no required parameters.
               Changing the time zone needs the "Change the time zone" right (granted to Users by default).
+              Install command, without a console window (see the README for why it looks like this):
+              %SystemRoot%\Sysnative\conhost.exe --headless powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File Install-RegionalSettings.ps1
     Marker  : %LOCALAPPDATA%\IntuneTools\RegionalSettings.installed
     Log     : %LOCALAPPDATA%\IntuneTools\RegionalSettings.log
 #>

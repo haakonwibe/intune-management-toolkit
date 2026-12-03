@@ -67,7 +67,7 @@ Scripts use the IntuneToolkit module's permission presets:
 - **compliance/**: Compliance reporting and analysis
 - **devices/**: Device lifecycle management (cleanup, diagnostics)
 - **regional-settings/**: Intune Win32 app for configuring region, locale & timezone during Autopilot
-- **regional-settings-v2/**: User-context Win32 app (no parameters) that fixes regional format and time zone after OOBE; brand-neutral, built-in country table (a sample of markets based on Microsoft's per-market defaults), pre-provisioning friendly. Raise `$RulesVersion` in both the install and detection scripts when the table or rules change
+- **regional-settings-v2/**: User-context Win32 app (no parameters) that fixes regional format and time zone after OOBE; brand-neutral, built-in country table (a sample of markets based on Microsoft's per-market defaults), pre-provisioning friendly. Raise `$RulesVersion` in both the install and detection scripts when the table or rules change. The documented install/uninstall commands start PowerShell through `Sysnative\conhost.exe --headless` (no console window); conhost always returns exit code 0, so failures must surface through the detection rule: keep writing the marker last in the install, and keep it on a failed uninstall
 - **language-packs/**: Per-language Win32 apps for installing language packs during Autopilot (13 languages, each with install + detection script)
 - **proactive-remediations/**: Intune Proactive Remediation packages (detection + remediation scripts)
 - **troubleshooting/**: Deep device diagnostics with progressive detail levels, plus `Invoke-MmpcDiagnostics.ps1` for MMP-C / linked (dual) enrollment health (EPM/WinDC channel) — self-contained, runs locally, no Graph/module dependency

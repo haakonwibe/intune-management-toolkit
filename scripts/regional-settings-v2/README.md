@@ -98,12 +98,22 @@ IntuneWinAppUtil.exe -c ".\scripts\regional-settings-v2" -s "Install-RegionalSet
 | Setting | Value |
 |---------|-------|
 | Name | `Regional Settings` |
-| Install command | `powershell.exe -ExecutionPolicy Bypass -File Install-RegionalSettings.ps1` |
-| Uninstall command | `powershell.exe -ExecutionPolicy Bypass -File Uninstall-RegionalSettings.ps1` |
+| Install command | `%SystemRoot%\Sysnative\conhost.exe --headless powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File Install-RegionalSettings.ps1` |
+| Uninstall command | `C:\Windows\Sysnative\conhost.exe --headless powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File Uninstall-RegionalSettings.ps1` |
 | Install behavior | **User** |
 | Detection rule | Script: `Detect-RegionalSettings.ps1` (leave *Run script as 32-bit process* and *Enforce signature check* at **No**) |
 
 Add `-SkipLanguageList` to the install command to leave the user's language list untouched, and `-SkipTimeZone` to never change the time zone.
+
+#### No console window
+
+The app runs in the user's session, so a plain `powershell.exe` command opens a PowerShell window on the user's desktop for as long as the script runs. The commands above avoid that:
+
+- `conhost.exe --headless` runs PowerShell without any console window. `-WindowStyle Hidden` is not enough: the window is shown first and only hidden once PowerShell has started, so it still flashes.
+- The Intune Management Extension is a 32-bit process and `conhost.exe` only exists in the 64-bit System32, so the path goes through `Sysnative`. PowerShell then runs as 64-bit too. The uninstall command spells out `C:\Windows` because Intune doesn't expand environment variables there.
+- `-NonInteractive` makes a prompt fail instead of waiting for ever in a window nobody can see.
+- conhost always returns exit code 0, so Intune doesn't see the script's own exit code. The detection rule still reports failures: the install writes the marker last, so a failed run shows as *not detected after installation* (0x87D1041C), and a failed uninstall keeps the marker, so the app is still detected. The cause is in the log.
+- `--headless` is an undocumented conhost switch, and malware uses the same trick to hide PowerShell, so some security products alert on it. If yours does, allow this command line, or use `powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File ...` and accept the brief flash. That keeps the script's exit code.
 
 ### 3. Assignment
 

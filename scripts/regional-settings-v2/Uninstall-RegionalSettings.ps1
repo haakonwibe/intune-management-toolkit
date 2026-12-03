@@ -18,8 +18,9 @@
 .NOTES
     Author  : Haakon Wibe
     License : MIT
-    Context : Uninstall command for the user-context Intune Win32 app.
-              powershell.exe -ExecutionPolicy Bypass -File Uninstall-RegionalSettings.ps1
+    Context : Uninstall command for the user-context Intune Win32 app, without a console window
+              (see the README for why the command looks like this):
+              C:\Windows\Sysnative\conhost.exe --headless powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File Uninstall-RegionalSettings.ps1
 #>
 
 $ErrorActionPreference = "Stop"

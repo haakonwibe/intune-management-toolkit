@@ -195,7 +195,17 @@ Intune Win32 app that fixes date, time and number formats and the time zone when
 - `Uninstall-RegionalSettings.ps1` – Undoes the changes the install made, keeping anything the user has changed since
 - `Detect-RegionalSettings.ps1` – Detection rule for Intune (marker with a rules version)
 
-**Install behavior:** User. **Logging:** `%LOCALAPPDATA%\IntuneTools\RegionalSettings.log`
+**Intune Deployment:**
+| Setting | Value |
+|---------|-------|
+| Install command | `%SystemRoot%\Sysnative\conhost.exe --headless powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File Install-RegionalSettings.ps1` |
+| Uninstall command | `C:\Windows\Sysnative\conhost.exe --headless powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File Uninstall-RegionalSettings.ps1` |
+| Install behavior | User |
+| Detection | Custom script → `Detect-RegionalSettings.ps1` |
+
+The commands start PowerShell without a console window, so nothing shows on the user's desktop. conhost returns 0 whatever the script's exit code, so failures show up through the detection rule. The [app's README](./scripts/regional-settings-v2/README.md#no-console-window) explains the trade-offs and the `-WindowStyle Hidden` alternative.
+
+**Logging:** `%LOCALAPPDATA%\IntuneTools\RegionalSettings.log`
 
 **v1 or v2?** Use v1 when you know each device's market when you assign the app: it runs as SYSTEM with the market in the install command, and can also install the language pack. Use v2 when one app should serve every market and the user's OOBE choices decide the settings, including on pre-provisioned devices.
 
